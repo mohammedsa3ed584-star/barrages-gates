@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تصميم وتحديد القدرات الكهروميكانيكية لتحديث بوابات القناطر | Barrage Gate Hoist Sizing</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Cairo & Tajawal -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
+  <!-- SheetJS for Excel Export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Tajawal', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              850: '#102a43',
+              900: '#0a192f',
+              950: '#061121',
+            },
+            hydraulic: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0284c7',
+              600: '#0369a1',
+              700: '#075985',
+              800: '#0c4a6e',
+              900: '#082f49',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e2e8f0;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #64748b;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+
+    .eng-num {
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+      display: inline-block;
+    }
+
+    .card-shadow {
+      box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: #0284c7;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.18);
+    }
+
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: white !important;
+      }
+      .card-shadow {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Banner -->
+  <div id="toastBanner" class="fixed bottom-5 left-5 z-50 hidden transform transition-all duration-300 translate-y-4 opacity-0 no-print">
+    <div class="bg-slate-900 text-white px-5 py-3.5 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-3">
+      <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+      <div>
+        <p id="toastTitle" class="font-bold text-sm">تمت العملية بنجاح</p>
+        <p id="toastMsg" class="text-xs text-slate-300 mt-0.5">جاري تحميل التقرير الفني...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header / Navigation Bar -->
+  <header class="bg-gradient-to-l from-navy-900 via-hydraulic-900 to-navy-950 text-white shadow-lg border-b border-hydraulic-700/50 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Brand & Title -->
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-hydraulic-500/20 border border-hydraulic-400/40 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-water text-hydraulic-300 text-2xl"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+                منظومة التصميم الكهروميكانيكي لتحديث بوابات القناطر
+              </h1>
+              <span class="text-[11px] bg-hydraulic-500/30 text-hydraulic-100 border border-hydraulic-400/30 px-2.5 py-0.5 rounded-full font-semibold">
+                DIN 19704 / IS 5620 / IEC
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+              حسابات الأحمال الهيدروستاتيكية، الاحتكاك، عزم آليات الرفع، وقدرات المحركات الكهربائية مع تصدير التقارير الفنية
+            </p>
+          </div>
+        </div>
+
+        <!-- Action Toolbar -->
+        <div class="flex flex-wrap items-center gap-2.5 no-print">
+          <!-- Toggle Bilingual Terms -->
+          <button id="toggleLangTermsBtn" onclick="toggleEnglishTerms()" class="px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-600/70 text-xs font-semibold flex items-center gap-2 transition">
+            <i class="fa-solid fa-language text-hydraulic-300"></i>
+            <span id="langToggleLabel">إظهار المصطلحات الإنجليزية</span>
+          </button>
+
+          <!-- Export Excel -->
+          <button onclick="exportToExcel()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-emerald-950/40 flex items-center gap-2 transition cursor-pointer">
+            <i class="fa-solid fa-file-excel text-base"></i>
+            <span>تصدير Excel</span>
+          </button>
+
+          <!-- Export Word -->
+          <button onclick="exportToWord()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-950/40 flex items-center gap-2 transition cursor-pointer">
+            <i class="fa-solid fa-file-word text-base"></i>
+            <span>تصدير تقرير Word</span>
+          </button>
+
+          <!-- Print / PDF -->
+          <button onclick="window.print()" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition cursor-pointer" title="طباعة أو حفظ PDF">
+            <i class="fa-solid fa-print"></i>
+            <span class="hidden sm:inline">طباعة</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Preset Scenarios & Quick Bar -->
+  <div class="bg-white border-b border-slate-200 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-xs font-bold text-slate-600 flex items-center gap-1.5">
+          <i class="fa-solid fa-sliders text-hydraulic-600"></i>
+          نماذج تصميم جاهزة (Presets):
+        </span>
+        <button onclick="applyPreset('branch')" class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-hydraulic-50 hover:text-hydraulic-700 text-slate-700 border border-slate-200 font-semibold transition">
+          1. بوابة قنطرة فرعية (لولب رفع)
+        </button>
+        <button onclick="applyPreset('main')" class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-hydraulic-50 hover:text-hydraulic-700 text-slate-700 border border-slate-200 font-semibold transition">
+          2. بوابة قنطرة رئيسية (جريدة مسننة)
+        </button>
+        <button onclick="applyPreset('radial')" class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-hydraulic-50 hover:text-hydraulic-700 text-slate-700 border border-slate-200 font-semibold transition">
+          3. بوابة قطاعية للمفيض (ونش حبال صلب)
+        </button>
+      </div>
+      <div class="text-xs text-slate-500 flex items-center gap-3">
+        <span>ثوابت الحساب: <strong class="text-slate-700 eng-num">ρ = 1000 kg/m³</strong> | <strong class="text-slate-700 eng-num">g = 9.81 m/s²</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Grid -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT/RIGHT COLUMN 1: ENGINEERING INPUTS (7 cols on lg) -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- Section 1: Project & Gate Geometry Data -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 card-shadow overflow-hidden">
+          <div class="bg-slate-800 text-white px-5 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-hydraulic-500 text-white font-bold text-sm flex items-center justify-center">1</span>
+              <h2 class="font-bold text-base">
+                بيانات المشروع والأبعاد الهندسية للبوابة
+                <span class="en-term text-xs font-normal text-slate-300 mr-1">(Project & Gate Geometry)</span>
+              </h2>
+            </div>
+            <i class="fa-solid fa-door-closed text-hydraulic-300"></i>
+          </div>
+
+          <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                اسم المشروع / القنطرة <span class="en-term text-slate-400 font-normal">(Project / Barrage Name)</span>
+              </label>
+              <input type="text" id="projectName" value="تحديث وتأهيل قناطر فم ترعة الإبراهيمية" oninput="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-medium bg-slate-50/50" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                رقم الفتحة / كود البوابة <span class="en-term text-slate-400 font-normal">(Bay / Gate ID)</span>
+              </label>
+              <input type="text" id="gateId" value="بوابة رقم (3) - الفتحة الرئيسية" oninput="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-medium bg-slate-50/50" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                اسم المهندس المصمم <span class="en-term text-slate-400 font-normal">(Design Engineer)</span>
+              </label>
+              <input type="text" id="engineerName" value="إدارة التصميمات الكهروميكانيكية - قطاع القناطر" oninput="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-medium bg-slate-50/50" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                نوع البوابة الهيدروليكية <span class="en-term text-slate-400 font-normal">(Gate Type)</span>
+              </label>
+              <select id="gateType" onchange="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white">
+                <option value="vertical_sluice" selected>بوابة رأسية منزلقة (Vertical Sluice Gate)</option>
+                <option value="fixed_wheel">بوابة رأسية ذات عجلات (Fixed-Wheel Gate)</option>
+                <option value="radial_tainter">بوابة قطاعية (Radial / Tainter Gate)</option>
+                <option value="miter_gate">بوابة مترية مزدوجة (Miter Lock Gate)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                العرض الصافي للبوابة <span class="text-hydraulic-700 eng-num">B (m)</span> <span class="en-term text-slate-400 font-normal">(Clear Width)</span>
+              </label>
+              <input type="number" id="gateWidth" value="6.0" step="0.1" min="0.5" oninput="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold eng-num text-right" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                الارتفاع الكلي للبوابة <span class="text-hydraulic-700 eng-num">H (m)</span> <span class="en-term text-slate-400 font-normal">(Gate Height)</span>
+              </label>
+              <input type="number" id="gateHeight" value="5.5" step="0.1" min="0.5" oninput="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold eng-num text-right" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                الوزن المتحرك للبوابة وملحقاتها <span class="text-hydraulic-700 eng-num">W<sub>g</sub> (ton)</span> <span class="en-term text-slate-400 font-normal">(Dead Weight)</span>
+              </label>
+              <input type="number" id="gateWeight" value="12.5" step="0.1" min="0.1" oninput="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold eng-num text-right" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                قوة الطفو / تخفيض الوزن المغمور <span class="text-hydraulic-700 eng-num">W<sub>b</sub> (ton)</span> <span class="en-term text-slate-400 font-normal">(Buoyancy Force)</span>
+              </label>
+              <input type="number" id="buoyancyWeight" value="1.1" step="0.05" min="0" oninput="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold eng-num text-right" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                شوط الرفع المطلوب للفتح الكامل <span class="text-hydraulic-700 eng-num">Stroke (m)</span> <span class="en-term text-slate-400 font-normal">(Required Lifting Stroke)</span>
+              </label>
+              <input type="number" id="liftingStroke" value="5.8" step="0.1" min="0.2" oninput="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold eng-num text-right" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 2: Hydraulic & Friction Parameters -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 card-shadow overflow-hidden">
+          <div class="bg-hydraulic-900 text-white px-5 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-hydraulic-500 text-white font-bold text-sm flex items-center justify-center">2</span>
+              <h2 class="font-bold text-base">
+                البيانات الهيدروليكية وقوى الاحتكاك والسحب
+                <span class="en-term text-xs font-normal text-hydraulic-200 mr-1">(Hydraulic & Friction Loads)</span>
+              </h2>
+            </div>
+            <i class="fa-solid fa-water-ladder text-hydraulic-300"></i>
+          </div>
+
+          <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                أقصى عمق مياه أمام البوابة <span class="text-hydraulic-700 eng-num">h<sub>1</sub> (m)</span> <span class="en-term text-slate-400 font-normal">(Upstream Water Depth above Sill)</span>
+              </label>
+              <input type="number" id="upstreamDepth" value="5.2" step="0.1" min="0" oninput="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold eng-num text-right" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                أدنى عمق مياه خلف البوابة <span class="text-hydraulic-700 eng-num">h<sub>2</sub> (m)</span> <span class="en-term text-slate-400 font-normal">(Downstream Water Depth above Sill)</span>
+              </label>
+              <input type="number" id="downstreamDepth" value="1.4" step="0.1" min="0" oninput="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold eng-num text-right" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                نوع موانع التسرب ومجاري الانزلاق <span class="en-term text-slate-400 font-normal">(Seal & Guide Bearing Material)</span>
+              </label>
+              <select id="sealType" onchange="onSealTypeChange()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white">
+                <option value="0.35" selected>مطاط مقوى (Neoprene/EPDM) على مجاري ستانلس ستيل / برونز (μ = 0.35)</option>
+                <option value="0.25">مطاط مغلف بالتفلون (PTFE Clad Rubber) على ستانلس ستيل (μ = 0.25)</option>
+                <option value="0.20">زحافات برونز فسفوري مشحمة على مجاري فولاذية (μ = 0.20)</option>
+                <option value="0.05">بوابة بعجلات دحروجية مع موانع تسرب جانبية (μ_eq = 0.05)</option>
+                <option value="custom">قيمة مخصصة لمعامل الاحتكاك (Custom μ)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                معامل الاحتكاك الكلي <span class="text-hydraulic-700 eng-num">μ</span> <span class="en-term text-slate-400 font-normal">(Friction Coefficient)</span>
+              </label>
+              <input type="number" id="frictionCoeff" value="0.35" step="0.01" min="0.01" max="1.0" oninput="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold eng-num text-right" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                قوة السحب الهيدروليكي السفلي <span class="text-hydraulic-700 eng-num">F<sub>dp</sub> (ton)</span> <span class="en-term text-slate-400 font-normal">(Hydrodynamic Downpull)</span>
+              </label>
+              <input type="number" id="downpullForce" value="1.8" step="0.1" min="0" oninput="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold eng-num text-right" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                سماحية تراكم الطمي والالتصاق الابتدائي عند بدء الحركة <span class="text-hydraulic-700 eng-num">(%)</span> <span class="en-term text-slate-400 font-normal">(Silt & Breakaway Allowance %)</span>
+              </label>
+              <div class="flex items-center gap-3">
+                <input type="range" id="breakawayRange" min="0" max="50" step="5" value="20"
+                  oninput="document.getElementById('breakawayPct').value = this.value; calculateAll();"
+                  class="flex-1 accent-hydraulic-600 cursor-pointer" />
+                <input type="number" id="breakawayPct" value="20" min="0" max="100" step="1"
+                  oninput="document.getElementById('breakawayRange').value = this.value; calculateAll();"
+                  class="w-24 px-3 py-1.5 rounded-xl border border-slate-300 text-sm font-bold eng-num text-center" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 3: Hoisting Mechanism & Kinematics -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 card-shadow overflow-hidden">
+          <div class="bg-slate-800 text-white px-5 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 font-bold text-sm flex items-center justify-center">3</span>
+              <h2 class="font-bold text-base">
+                آلية الرفع ونقل الحركة والكفاءات الميكانيكية
+                <span class="en-term text-xs font-normal text-slate-300 mr-1">(Hoisting Mechanism & Kinematics)</span>
+              </h2>
+            </div>
+            <i class="fa-solid fa-gears text-amber-400"></i>
+          </div>
+
+          <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                نوع آلية الرفع الميكانيكية <span class="en-term text-slate-400 font-normal">(Hoisting Mechanism Type)</span>
+              </label>
+              <select id="hoistType" onchange="onHoistTypeChange()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white">
+                <option value="rack_pinion" selected>جريدة مسننة وترس بنيون (Rack & Pinion Drive)</option>
+                <option value="screw_jack">لولب رفع شبه منحرف / كروي (Screw Jack / Rising Stem)</option>
+                <option value="wire_rope">ونش حبال صلب وطنبور (Wire Rope Drum Hoist)</option>
+                <option value="chain_hoist">آلية رفع بجنزير ثقيل (Heavy Duty Chain Hoist)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                عدد ونظام نقاط الرفع <span class="en-term text-slate-400 font-normal">(Hoisting Arrangement)</span>
+              </label>
+              <select id="hoistPoints" onchange="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white">
+                <option value="2" selected>نقطتا رفع مزدوجة متزامنة (Double Point / Twin Stem)</option>
+                <option value="1">نقطة رفع مفردة مركزية (Single Point / Central Stem)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                سرعة الرفع المطلوبة <span class="text-hydraulic-700 eng-num">V (m/min)</span> <span class="en-term text-slate-400 font-normal">(Lifting Speed)</span>
+              </label>
+              <input type="number" id="liftingSpeed" value="0.45" step="0.05" min="0.05" oninput="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold eng-num text-right" />
+            </div>
+
+            <div>
+              <label id="pitchRadiusLabel" class="block text-xs font-bold text-slate-700 mb-1">
+                نصف قطر دائرة خطوة البنيون / الطنبور <span class="text-hydraulic-700 eng-num">r<sub>p</sub> (mm)</span>
+              </label>
+              <input type="number" id="pitchDimension" value="160" step="5" min="10" oninput="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold eng-num text-right" />
+              <p id="pitchHelpText" class="text-[11px] text-slate-500 mt-1">نصف قطر دائرة الخطوة لترس البنيون (Pitch Circle Radius)</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                كفاءة آلية الرفع الميكانيكية <span class="text-hydraulic-700 eng-num">η<sub>mech</sub> (%)</span> <span class="en-term text-slate-400 font-normal">(Hoist Efficiency)</span>
+              </label>
+              <input type="number" id="mechEfficiency" value="92" step="1" min="15" max="99" oninput="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold eng-num text-right" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                كفاءة صندوق التروس وناقل الحركة <span class="text-hydraulic-700 eng-num">η<sub>gear</sub> (%)</span> <span class="en-term text-slate-400 font-normal">(Gearbox Efficiency)</span>
+              </label>
+              <input type="number" id="gearEfficiency" value="90" step="1" min="40" max="99" oninput="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold eng-num text-right" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                معامل الأمان الميكانيكي <span class="text-hydraulic-700 eng-num">SF</span> <span class="en-term text-slate-400 font-normal">(Mechanical Safety Factor)</span>
+              </label>
+              <input type="number" id="safetyFactor" value="1.5" step="0.1" min="1.1" max="3.0" oninput="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold eng-num text-right" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                معامل الخدمة للمحرك وصندوق التروس <span class="text-hydraulic-700 eng-num">f<sub>s</sub></span> <span class="en-term text-slate-400 font-normal">(Service Factor)</span>
+              </label>
+              <input type="number" id="serviceFactor" value="1.25" step="0.05" min="1.0" max="2.5" oninput="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold eng-num text-right" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 4: Electrical & Control Specs -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 card-shadow overflow-hidden">
+          <div class="bg-slate-800 text-white px-5 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-emerald-500 text-slate-950 font-bold text-sm flex items-center justify-center">4</span>
+              <h2 class="font-bold text-base">
+                المواصفات الكهربائية ونظام التحكم والتشغيل
+                <span class="en-term text-xs font-normal text-slate-300 mr-1">(Electrical & Control Specs)</span>
+              </h2>
+            </div>
+            <i class="fa-solid fa-bolt text-emerald-400"></i>
+          </div>
+
+          <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                مصدر التغذية الكهربائية <span class="en-term text-slate-400 font-normal">(Power Supply)</span>
+              </label>
+              <select id="powerSupply" onchange="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white">
+                <option value="400" selected>3 Phase - 400V / 50Hz (النظام القياسي)</option>
+                <option value="380">3 Phase - 380V / 50Hz</option>
+                <option value="415">3 Phase - 415V / 50Hz</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                السرعة التزامنية للمحرك <span class="en-term text-slate-400 font-normal">(Motor Pole / Base RPM)</span>
+              </label>
+              <select id="motorBaseRpm" onchange="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white">
+                <option value="1450" selected>4-Pole (~1450 RPM) - موصى به</option>
+                <option value="960">6-Pole (~960 RPM) - عزم ابتدائي عالي</option>
+                <option value="2900">2-Pole (~2900 RPM)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                نوع وحدة التشغيل الكهربائية <span class="en-term text-slate-400 font-normal">(Actuation System)</span>
+              </label>
+              <select id="actuatorType" onchange="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white">
+                <option value="geared_motor" selected>محرك كهربائي مزود بصندوق تروس (Heavy-Duty Geared Motor + Brake)</option>
+                <option value="multi_turn_actuator">مشغل كهربائي متكامل متعدد اللفات (Intelligent Multi-Turn Actuator - AUMA/Rotork)</option>
+                <option value="vfd_drive">نظام تشغيل متغير السرعة (VFD Controlled Geared Motor + Encoder)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                درجة الحماية البيئية المطلوبة <span class="en-term text-slate-400 font-normal">(Enclosure IP Rating)</span>
+              </label>
+              <select id="ipRating" onchange="calculateAll()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white">
+                <option value="IP67" selected>IP67 (حماية كاملة ضد الغبار والغمر المؤقت - للأماكن المكشوفة)</option>
+                <option value="IP66">IP66 (حماية ضد نفثات المياه القوية والأمطار)</option>
+                <option value="IP68">IP68 (حماية ضد الغمر الدائم تحت الماء)</option>
+                <option value="IP55">IP55 (للتركيب داخل غرف مغلقة محمية)</option>
+              </select>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT/LEFT COLUMN 2: REAL-TIME OUTPUTS & CHARTS (5 cols on lg) -->
+      <div class="lg:col-span-5 space-y-5 lg:sticky lg:top-24">
+
+        <!-- Primary KPI Summary Banner -->
+        <div class="bg-gradient-to-br from-navy-900 via-hydraulic-900 to-slate-900 text-white rounded-2xl p-5 shadow-xl border border-hydraulic-700/60">
+          <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
+            <div>
+              <span class="text-xs text-hydraulic-300 font-bold uppercase tracking-wider">ملخص القدرات التصميمية المعتمدة</span>
+              <h3 class="text-lg font-extrabold mt-0.5">نتائج التحليل الكهروميكانيكي</h3>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              تحديث لحظي
+            </span>
+          </div>
+
+          <!-- Top 4 Key Cards -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3.5 border border-white/10">
+              <div class="text-xs text-slate-300">قوة الرفع القصوى (الذروة)</div>
+              <div class="text-2xl font-extrabold text-amber-300 mt-1 eng-num" id="kpiPeakForceTon">0.00 <span class="text-sm font-normal">ton</span></div>
+              <div class="text-xs text-slate-300 mt-0.5 eng-num" id="kpiPeakForceKn">0.0 kN</div>
+            </div>
+
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3.5 border border-white/10">
+              <div class="text-xs text-slate-300">الحمل التصميمي لنقطة الرفع</div>
+              <div class="text-2xl font-extrabold text-sky-300 mt-1 eng-num" id="kpiDesignPointTon">0.00 <span class="text-sm font-normal">ton</span></div>
+              <div class="text-xs text-slate-300 mt-0.5 eng-num" id="kpiDesignPointKn">0.0 kN / point</div>
+            </div>
+
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3.5 border border-white/10">
+              <div class="text-xs text-slate-300">العزم المطلوب عند الخرج</div>
+              <div class="text-2xl font-extrabold text-white mt-1 eng-num" id="kpiOutputTorque">0 <span class="text-sm font-normal">N.m</span></div>
+              <div class="text-xs text-slate-300 mt-0.5 eng-num" id="kpiOutputRpm">0.0 RPM</div>
+            </div>
+
+            <div class="bg-emerald-500/20 backdrop-blur-sm rounded-xl p-3.5 border border-emerald-400/40">
+              <div class="text-xs text-emerald-200 font-bold">قدرة المحرك القياسي IEC</div>
+              <div class="text-2xl font-extrabold text-emerald-300 mt-1 eng-num" id="kpiStandardMotor">0.0 <span class="text-sm font-normal">kW</span></div>
+              <div class="text-xs text-emerald-200 mt-0.5 eng-num" id="kpiMotorCurrent">In ≈ 0.0 A</div>
+            </div>
+          </div>
+
+          <!-- Quick Export Callout inside Summary -->
+          <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between gap-2 no-print">
+            <span class="text-xs text-slate-300">تصدير التقرير الكامل بالمعادلات:</span>
+            <div class="flex gap-2">
+              <button onclick="exportToExcel()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                <i class="fa-solid fa-file-excel"></i> Excel
+              </button>
+              <button onclick="exportToWord()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                <i class="fa-solid fa-file-word"></i> Word
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Visual Load Distribution Breakdown -->
+        <div class="bg-white rounded-2xl border border-slate-200 card-shadow p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-chart-pie text-hydraulic-600"></i>
+              توزيع مكونات الحمل الرأسي الكلي على البوابة
+            </h3>
+            <span class="text-xs font-bold text-slate-500 eng-num" id="totalBreakdownBadge">Total: 0 kN</span>
+          </div>
+
+          <!-- Stacked Progress Bar -->
+          <div class="w-full h-5 bg-slate-100 rounded-full overflow-hidden flex shadow-inner mb-4" id="loadStackedBar">
+            <div id="barDeadWeight" class="bg-slate-700 h-full transition-all duration-300" style="width: 40%" title="الوزن الصافي"></div>
+            <div id="barFriction" class="bg-hydraulic-600 h-full transition-all duration-300" style="width: 35%" title="قوة الاحتكاك"></div>
+            <div id="barDownpull" class="bg-amber-500 h-full transition-all duration-300" style="width: 10%" title="السحب السفلي"></div>
+            <div id="barBreakaway" class="bg-rose-500 h-full transition-all duration-300" style="width: 15%" title="سماحية الطمي والفك"></div>
+          </div>
+
+          <!-- Legend Grid -->
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-200/70">
+              <span class="flex items-center gap-1.5 font-semibold text-slate-700">
+                <span class="w-2.5 h-2.5 rounded-sm bg-slate-700"></span> الوزن المغمور الصافي
+              </span>
+              <span class="font-bold eng-num text-slate-800" id="legDeadWeight">0 kN</span>
+            </div>
+
+            <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-200/70">
+              <span class="flex items-center gap-1.5 font-semibold text-slate-700">
+                <span class="w-2.5 h-2.5 rounded-sm bg-hydraulic-600"></span> احتكاك الموانع
+              </span>
+              <span class="font-bold eng-num text-hydraulic-700" id="legFriction">0 kN</span>
+            </div>
+
+            <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-200/70">
+              <span class="flex items-center gap-1.5 font-semibold text-slate-700">
+                <span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span> السحب السفلي
+              </span>
+              <span class="font-bold eng-num text-amber-700" id="legDownpull">0 kN</span>
+            </div>
+
+            <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-200/70">
+              <span class="flex items-center gap-1.5 font-semibold text-slate-700">
+                <span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span> سماحية الطمي والفك
+              </span>
+              <span class="font-bold eng-num text-rose-700" id="legBreakaway">0 kN</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Detailed Engineering Calculation Table -->
+        <div class="bg-white rounded-2xl border border-slate-200 card-shadow overflow-hidden">
+          <div class="bg-slate-100 px-5 py-3 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-calculator text-hydraulic-600"></i>
+              جدول الحسابات الهندسية التفصيلية
+            </h3>
+            <span class="text-[11px] font-semibold text-slate-500">الوحدات: kN / ton / N.m / kW</span>
+          </div>
+
+          <div class="divide-y divide-slate-100 text-xs sm:text-sm">
+            <!-- Hydraulic Head -->
+            <div class="px-5 py-2.5 flex items-center justify-between hover:bg-slate-50">
+              <div>
+                <div class="font-bold text-slate-800">فرق التوازن الهيدروليكي الصافي (ΔH)</div>
+                <div class="text-[11px] text-slate-500 eng-num">ΔH = h₁ - h₂</div>
+              </div>
+              <div class="text-left font-bold eng-num text-hydraulic-800" id="outNetHead">3.80 m</div>
+            </div>
+
+            <!-- Hydrostatic Load -->
+            <div class="px-5 py-2.5 flex items-center justify-between hover:bg-slate-50">
+              <div>
+                <div class="font-bold text-slate-800">الحمل الهيدروستاتيكي الكلي (F<sub>h</sub>)</div>
+                <div class="text-[11px] text-slate-500 eng-num">F_h = ½·ρ·g·B·(h₁² - h₂²)</div>
+              </div>
+              <div class="text-left">
+                <div class="font-bold eng-num text-slate-900" id="outHydrostaticKn">0.0 kN</div>
+                <div class="text-[11px] text-slate-500 eng-num" id="outHydrostaticTon">0.00 ton</div>
+              </div>
+            </div>
+
+            <!-- Friction Force -->
+            <div class="px-5 py-2.5 flex items-center justify-between hover:bg-slate-50">
+              <div>
+                <div class="font-bold text-slate-800">قوة الاحتكاك على الموانع والمجاري (F<sub>f</sub>)</div>
+                <div class="text-[11px] text-slate-500 eng-num">F_f = μ × F_h</div>
+              </div>
+              <div class="text-left">
+                <div class="font-bold eng-num text-slate-900" id="outFrictionKn">0.0 kN</div>
+                <div class="text-[11px] text-slate-500 eng-num" id="outFrictionTon">0.00 ton</div>
+              </div>
+            </div>
+
+            <!-- Nominal Running Force -->
+            <div class="px-5 py-2.5 flex items-center justify-between hover:bg-slate-50">
+              <div>
+                <div class="font-bold text-slate-800">قوة الرفع الاسمية المستمرة (F<sub>run</sub>)</div>
+                <div class="text-[11px] text-slate-500 eng-num">F_run = (W_g - W_b) + F_f + F_dp</div>
+              </div>
+              <div class="text-left">
+                <div class="font-bold eng-num text-slate-900" id="outRunForceKn">0.0 kN</div>
+                <div class="text-[11px] text-slate-500 eng-num" id="outRunForceTon">0.00 ton</div>
+              </div>
+            </div>
+
+            <!-- Breakaway Peak Force -->
+            <div class="px-5 py-2.5 flex items-center justify-between bg-amber-50/60">
+              <div>
+                <div class="font-bold text-amber-950">قوة الفك الابتدائي والذروة (F<sub>peak</sub>)</div>
+                <div class="text-[11px] text-amber-700 eng-num">F_peak = F_run × (1 + Silt%)</div>
+              </div>
+              <div class="text-left">
+                <div class="font-extrabold eng-num text-amber-800" id="outPeakForceKn">0.0 kN</div>
+                <div class="text-[11px] text-amber-700 eng-num" id="outPeakForceTon">0.00 ton</div>
+              </div>
+            </div>
+
+            <!-- Design Load per Hoist Point -->
+            <div class="px-5 py-2.5 flex items-center justify-between hover:bg-slate-50">
+              <div>
+                <div class="font-bold text-slate-800">الحمل التصميمي لكل نقطة رفع (F<sub>design</sub>)</div>
+                <div class="text-[11px] text-slate-500 eng-num">F_design = (F_peak × SF) / N_points</div>
+              </div>
+              <div class="text-left">
+                <div class="font-bold eng-num text-hydraulic-800" id="outDesignPointKn">0.0 kN</div>
+                <div class="text-[11px] text-slate-500 eng-num" id="outDesignPointTon">0.00 ton</div>
+              </div>
+            </div>
+
+            <!-- Torque & RPM -->
+            <div class="px-5 py-2.5 flex items-center justify-between hover:bg-slate-50">
+              <div>
+                <div class="font-bold text-slate-800">عزم الدوران والسرعة عند عمود الخرج</div>
+                <div class="text-[11px] text-slate-500 eng-num">T_out (per point) & N_out (RPM)</div>
+              </div>
+              <div class="text-left">
+                <div class="font-bold eng-num text-slate-900" id="outTorqueNm">0 N.m</div>
+                <div class="text-[11px] text-slate-500 eng-num" id="outRpmRatio">0.0 RPM (i = 0)</div>
+              </div>
+            </div>
+
+            <!-- Net Mechanical Power & Motor Power -->
+            <div class="px-5 py-2.5 flex items-center justify-between hover:bg-slate-50">
+              <div>
+                <div class="font-bold text-slate-800">القدرة الميكانيكية الصافية والمطلوبة للمحرك</div>
+                <div class="text-[11px] text-slate-500 eng-num">P_mech & P_motor (incl. η_total & f_s)</div>
+              </div>
+              <div class="text-left">
+                <div class="font-bold eng-num text-slate-900" id="outCalcPowerKw">0.00 kW</div>
+                <div class="text-[11px] text-slate-500 eng-num" id="outNetMechKw">P_mech: 0.00 kW</div>
+              </div>
+            </div>
+
+            <!-- Selected IEC Motor & Current -->
+            <div class="px-5 py-3 flex items-center justify-between bg-emerald-50/80">
+              <div>
+                <div class="font-extrabold text-emerald-950">القدرة القياسية المختارة للمحرك (IEC)</div>
+                <div class="text-[11px] text-emerald-700" id="outMotorSpecSummary">محرك ثلاثي الأوجه مع فرملة كهرومغناطيسية</div>
+              </div>
+              <div class="text-left">
+                <div class="font-extrabold text-base eng-num text-emerald-700" id="outSelectedIecKw">0.0 kW</div>
+                <div class="text-[11px] font-bold text-emerald-800 eng-num" id="outCurrentAndTime">I_n ≈ 0.0 A | T_open: 0.0 min</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Technical Recommendations & Commissioning Notes -->
+        <div class="bg-white rounded-2xl border border-slate-200 card-shadow p-5">
+          <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2 mb-3">
+            <i class="fa-solid fa-clipboard-check text-hydraulic-600"></i>
+            التوصيات الفنية ومواصفات التوريد والاختبار
+          </h3>
+          <ul id="techRecommendationsList" class="space-y-2 text-xs text-slate-700 leading-relaxed">
+            <!-- Dynamically populated by JS -->
+          </ul>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-slate-900 text-slate-400 text-xs py-4 border-t border-slate-800 mt-8 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <p>منظومة الحسابات الهندسية لتحديث بوابات القناطر والمنشآت المائية — مطابقة لكودات التصميم DIN 19704 & IEC 60034</p>
+      <p class="text-slate-500">جميع الحسابات قابلة للتصدير الفوري بصيغتي Excel و Word</p>
+    </div>
+  </footer>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    // Global State to store latest calculation results for instant export
+    let latestResults = {};
+    let showEnglish = true;
+
+    // Standard IEC 3-Phase Motor Ratings (kW)
+    const IEC_STANDARD_POWERS = [
+      0.37, 0.55, 0.75, 1.1, 1.5, 2.2, 3.0, 4.0, 5.5, 7.5,
+      11.0, 15.0, 18.5, 22.0, 30.0, 37.0, 45.0, 55.0, 75.0,
+      90.0, 110.0, 132.0, 160.0, 200.0
+    ];
+
+    const GATE_TYPE_LABELS = {
+      vertical_sluice: { ar: 'بوابة رأسية منزلقة', en: 'Vertical Sluice Gate' },
+      fixed_wheel: { ar: 'بوابة رأسية ذات عجلات', en: 'Fixed-Wheel Vertical Gate' },
+      radial_tainter: { ar: 'بوابة قطاعية', en: 'Radial / Tainter Gate' },
+      miter_gate: { ar: 'بوابة مترية مزدوجة', en: 'Miter Lock Gate' }
+    };
+
+    const HOIST_TYPE_LABELS = {
+      rack_pinion: { ar: 'جريدة مسننة وترس بنيون', en: 'Rack & Pinion Drive' },
+      screw_jack: { ar: 'لولب رفع شبه منحرف / كروي', en: 'Screw Jack / Rising Stem' },
+      wire_rope: { ar: 'ونش حبال صلب وطنبور', en: 'Wire Rope Drum Hoist' },
+      chain_hoist: { ar: 'آلية رفع بجنزير ثقيل', en: 'Heavy-Duty Chain Hoist' }
+    };
+
+    const ACTUATOR_LABELS = {
+      geared_motor: { ar: 'محرك كهربائي مزود بصندوق تروس وفرملة كهرومغناطيسية', en: 'Heavy-Duty Geared Motor with Electromagnetic Brake' },
+      multi_turn_actuator: { ar: 'مشغل كهربائي متكامل متعدد اللفات ذكي', en: 'Intelligent Multi-Turn Electric Actuator' },
+      vfd_drive: { ar: 'نظام تشغيل متغير السرعة VFD مع إنكودر تزامن', en: 'VFD Controlled Geared Motor with Sync Encoder' }
+    };
+
+    // Toggle English technical terms visibility
+    function toggleEnglishTerms() {
+      showEnglish = !showEnglish;
+      const terms = document.querySelectorAll('.en-term');
+      terms.forEach(el => {
+        el.style.display = showEnglish ? 'inline' : 'none';
+      });
+      document.getElementById('langToggleLabel').textContent = showEnglish
+        ? 'إخفاء المصطلحات الإنجليزية'
+        : 'إظهار المصطلحات الإنجليزية';
+    }
+
+    // Update friction coefficient automatically when seal type changes
+    function onSealTypeChange() {
+      const val = document.getElementById('sealType').value;
+      if (val !== 'custom') {
+        document.getElementById('frictionCoeff').value = parseFloat(val).toFixed(2);
+      }
+      calculateAll();
+    }
+
+    // Update default efficiency and pitch dimension labels when Hoist Type changes
+    function onHoistTypeChange() {
+      const type = document.getElementById('hoistType').value;
+      const labelEl = document.getElementById('pitchRadiusLabel');
+      const helpEl = document.getElementById('pitchHelpText');
+      const dimInput = document.getElementById('pitchDimension');
+      const effInput = document.getElementById('mechEfficiency');
+
+      if (type === 'screw_jack') {
+        labelEl.innerHTML = 'خطوة سن اللولب <span class="text-hydraulic-700 eng-num">Lead / Pitch (mm)</span>';
+        helpEl.textContent = 'المسافة الرأسية المقطوعة لكل لفة كاملة للولب (Screw Lead in mm)';
+        dimInput.value = 16;
+        effInput.value = 42; // Typical trapezoidal screw efficiency (self-locking)
+      } else if (type === 'rack_pinion') {
+        labelEl.innerHTML = 'نصف قطر دائرة خطوة البنيون <span class="text-hydraulic-700 eng-num">r<sub>p</sub> (mm)</span>';
+        helpEl.textContent = 'نصف قطر دائرة الخطوة لترس البنيون (Pinion Pitch Circle Radius)';
+        dimInput.value = 160;
+        effInput.value = 92;
+      } else if (type === 'wire_rope') {
+        labelEl.innerHTML = 'نصف قطر طنبور الونش الفعال <span class="text-hydraulic-700 eng-num">r<sub>drum</sub> (mm)</span>';
+        helpEl.textContent = 'نصف قطر الطنبور حتى محور الحبل الصلب (Effective Drum Pitch Radius)';
+        dimInput.value = 250;
+        effInput.value = 94;
+      } else if (type === 'chain_hoist') {
+        labelEl.innerHTML = 'نصف قطر عجلة الجنزير <span class="text-hydraulic-700 eng-num">r<sub>sprocket</sub> (mm)</span>';
+        helpEl.textContent = 'نصف قطر دائرة الخطوة لعجلة نقل الجنزير (Sprocket Pitch Radius)';
+        dimInput.value = 140;
+        effInput.value = 90;
+      }
+      calculateAll();
+    }
+
+    // Apply Preset Configurations
+    function applyPreset(presetKey) {
+      if (presetKey === 'branch') {
+        document.getElementById('projectName').value = 'تأهيل بوابات فم ترعة المنصورية (قنطرة فرعية)';
+        document.getElementById('gateId').value = 'بوابة رقم (1) - الفتحة اليمنى';
+        document.getElementById('gateType').value = 'vertical_sluice';
+        document.getElementById('gateWidth').value = 3.0;
+        document.getElementById('gateHeight').value = 3.2;
+        document.getElementById('gateWeight').value = 3.8;
+        document.getElementById('buoyancyWeight').value = 0.35;
+        document.getElementById('liftingStroke').value = 3.5;
+        document.getElementById('upstreamDepth').value = 3.0;
+        document.getElementById('downstreamDepth').value = 0.8;
+        document.getElementById('sealType').value = '0.35';
+        document.getElementById('frictionCoeff').value = 0.35;
+        document.getElementById('downpullForce').value = 0.5;
+        document.getElementById('breakawayPct').value = 20;
+        document.getElementById('breakawayRange').value = 20;
+        document.getElementById('hoistType').value = 'screw_jack';
+        document.getElementById('hoistPoints').value = '1';
+        document.getElementById('liftingSpeed').value = 0.30;
+        onHoistTypeChange();
+        document.getElementById('pitchDimension').value = 14;
+        document.getElementById('mechEfficiency').value = 42;
+        document.getElementById('gearEfficiency').value = 88;
+        document.getElementById('actuatorType').value = 'multi_turn_actuator';
+        showToast('تم تحميل النموذج (1)', 'بوابة قنطرة فرعية تعمل بلولب رفع ومشغل كهربائي متكامل');
+      } else if (presetKey === 'main') {
+        document.getElementById('projectName').value = 'تحديث وتأهيل قناطر فم ترعة الإبراهيمية';
+        document.getElementById('gateId').value = 'بوابة رقم (3) - الفتحة الرئيسية';
+        document.getElementById('gateType').value = 'vertical_sluice';
+        document.getElementById('gateWidth').value = 6.0;
+        document.getElementById('gateHeight').value = 5.5;
+        document.getElementById('gateWeight').value = 12.5;
+        document.getElementById('buoyancyWeight').value = 1.1;
+        document.getElementById('liftingStroke').value = 5.8;
+        document.getElementById('upstreamDepth').value = 5.2;
+        document.getElementById('downstreamDepth').value = 1.4;
+        document.getElementById('sealType').value = '0.35';
+        document.getElementById('frictionCoeff').value = 0.35;
+        document.getElementById('downpullForce').value = 1.8;
+        document.getElementById('breakawayPct').value = 20;
+        document.getElementById('breakawayRange').value = 20;
+        document.getElementById('hoistType').value = 'rack_pinion';
+        document.getElementById('hoistPoints').value = '2';
+        document.getElementById('liftingSpeed').value = 0.45;
+        onHoistTypeChange();
+        document.getElementById('pitchDimension').value = 160;
+        document.getElementById('mechEfficiency').value = 92;
+        document.getElementById('gearEfficiency').value = 90;
+        document.getElementById('actuatorType').value = 'geared_motor';
+        showToast('تم تحميل النموذج (2)', 'بوابة قنطرة رئيسية مزدوجة الجريدة المسننة والترس');
+      } else if (presetKey === 'radial') {
+        document.getElementById('projectName').value = 'تحديث بوابات مفيض القناطر الكبرى';
+        document.getElementById('gateId').value = 'بوابة مفيض قطاعية رقم (2)';
+        document.getElementById('gateType').value = 'radial_tainter';
+        document.getElementById('gateWidth').value = 10.0;
+        document.getElementById('gateHeight').value = 7.5;
+        document.getElementById('gateWeight').value = 28.0;
+        document.getElementById('buoyancyWeight').value = 2.2;
+        document.getElementById('liftingStroke').value = 8.0;
+        document.getElementById('upstreamDepth').value = 7.2;
+        document.getElementById('downstreamDepth').value = 1.5;
+        document.getElementById('sealType').value = '0.25';
+        document.getElementById('frictionCoeff').value = 0.25;
+        document.getElementById('downpullForce').value = 2.5;
+        document.getElementById('breakawayPct').value = 15;
+        document.getElementById('breakawayRange').value = 15;
+        document.getElementById('hoistType').value = 'wire_rope';
+        document.getElementById('hoistPoints').value = '2';
+        document.getElementById('liftingSpeed').value = 0.60;
+        onHoistTypeChange();
+        document.getElementById('pitchDimension').value = 300;
+        document.getElementById('mechEfficiency').value = 94;
+        document.getElementById('gearEfficiency').value = 92;
+        document.getElementById('actuatorType').value = 'vfd_drive';
+        showToast('تم تحميل النموذج (3)', 'بوابة قطاعية كبيرة للمفيض تعمل بونش حبال صلب ونظام VFD');
+      }
+      calculateAll();
+    }
+
+    // Core Electromechanical Calculation Engine
+    function calculateAll() {
+      const g = 9.81; // m/s^2
+      const rho = 1000; // kg/m^3
+
+      // Gather Inputs
+      const projectName = document.getElementById('projectName').value.trim() || 'مشروع تحديث بوابة قنطرة';
+      const gateId = document.getElementById('gateId').value.trim() || 'بوابة (1)';
+      const engineerName = document.getElementById('engineerName').value.trim() || 'مهندس التصميم';
+      const gateTypeKey = document.getElementById('gateType').value;
+
+      const B = Math.max(0.1, parseFloat(document.getElementById('gateWidth').value) || 0);
+      const H = Math.max(0.1, parseFloat(document.getElementById('gateHeight').value) || 0);
+      const Wg_ton = Math.max(0, parseFloat(document.getElementById('gateWeight').value) || 0);
+      const Wb_ton = Math.max(0, parseFloat(document.getElementById('buoyancyWeight').value) || 0);
+      const stroke = Math.max(0.1, parseFloat(document.getElementById('liftingStroke').value) || 0);
+
+      const h1 = Math.max(0, parseFloat(document.getElementById('upstreamDepth').value) || 0);
+      const h2 = Math.max(0, parseFloat(document.getElementById('downstreamDepth').value) || 0);
+      const mu = Math.max(0.005, parseFloat(document.getElementById('frictionCoeff').value) || 0.35);
+      const Fdp_ton = Math.max(0, parseFloat(document.getElementById('downpullForce').value) || 0);
+      const breakawayPct = Math.max(0, parseFloat(document.getElementById('breakawayPct').value) || 0);
+
+      const hoistTypeKey = document.getElementById('hoistType').value;
+      const numPoints = parseInt(document.getElementById('hoistPoints').value) || 1;
+      const V_m_min = Math.max(0.01, parseFloat(document.getElementById('liftingSpeed').value) || 0.4);
+      const pitchDim_mm = Math.max(1, parseFloat(document.getElementById('pitchDimension').value) || 150);
+      const eta_mech = Math.min(0.99, Math.max(0.1, (parseFloat(document.getElementById('mechEfficiency').value) || 90) / 100));
+      const eta_gear = Math.min(0.99, Math.max(0.2, (parseFloat(document.getElementById('gearEfficiency').value) || 90) / 100));
+      const SF = Math.max(1.0, parseFloat(document.getElementById('safetyFactor').value) || 1.5);
+      const fs = Math.max(1.0, parseFloat(document.getElementById('serviceFactor').value) || 1.25);
+
+      const voltage = parseFloat(document.getElementById('powerSupply').value) || 400;
+      const motorBaseRpm = parseFloat(document.getElementById('motorBaseRpm').value) || 1450;
+      const actuatorKey = document.getElementById('actuatorType').value;
+      const ipRating = document.getElementById('ipRating').value;
+
+      // 1. Net Hydraulic Head Difference (m)
+      const netHead = Math.max(0, h1 - h2);
+
+      // 2. Hydrostatic Force on Gate (kN)
+      // F_h = 0.5 * rho * g * B * (h1^2 - h2^2) / 1000
+      const h1_eff = Math.min(h1, H);
+      const h2_eff = Math.min(h2, H);
+      const hydrostaticForce_kN = 0.5 * rho * g * B * Math.max(0, (h1_eff * h1_eff - h2_eff * h2_eff)) / 1000;
+      const hydrostaticForce_ton = hydrostaticForce_kN / g;
+
+      // 3. Seal & Guide Friction Force (kN)
+      // For Radial gates, friction acts at trunnion radius + side seals (reduced effective factor ~0.35 of vertical normal force)
+      const gateGeometryFactor = (gateTypeKey === 'radial_tainter') ? 0.35 : 1.0;
+      const frictionForce_kN = mu * hydrostaticForce_kN * gateGeometryFactor;
+      const frictionForce_ton = frictionForce_kN / g;
+
+      // 4. Net Submerged Dead Weight & Downpull (kN)
+      const netDeadWeight_ton = Math.max(0, Wg_ton - Wb_ton);
+      const netDeadWeight_kN = netDeadWeight_ton * g;
+      const downpull_kN = Fdp_ton * g;
+
+      // 5. Nominal Running Lifting Force (kN & ton)
+      const nominalRunForce_kN = netDeadWeight_kN + frictionForce_kN + downpull_kN;
+      const nominalRunForce_ton = nominalRunForce_kN / g;
+
+      // 6. Breakaway / Silt Allowance Force & Peak Force (kN & ton)
+      const breakawayExtra_kN = nominalRunForce_kN * (breakawayPct / 100);
+      const peakForce_kN = nominalRunForce_kN + breakawayExtra_kN;
+      const peakForce_ton = peakForce_kN / g;
+
+      // 7. Design Load per Hoisting Point (including Safety Factor SF)
+      const designLoadPerPoint_kN = (peakForce_kN * SF) / numPoints;
+      const designLoadPerPoint_ton = designLoadPerPoint_kN / g;
+
+      // Unfactored Peak Force per Point (for mechanical torque sizing)
+      const peakForcePerPoint_kN = peakForce_kN / numPoints;
+
+      // 8. Kinematics: Output RPM & Output Torque per Hoist Point
+      const V_m_s = V_m_min / 60; // m/s
+      const pitchDim_m = pitchDim_mm / 1000; // meters
+      let outputRpm = 0;
+      let outputTorque_Nm = 0;
+
+      if (hoistTypeKey === 'screw_jack') {
+        // pitchDim_m is Lead (m/rev)
+        outputRpm = V_m_min / pitchDim_m;
+        // T = (F * Lead) / (2 * pi * eta_mech)
+        outputTorque_Nm = ((peakForcePerPoint_kN * 1000) * pitchDim_m) / (2 * Math.PI * eta_mech);
+      } else {
+        // pitchDim_m is Pitch Radius r_p (m)
+        const circumference_m = 2 * Math.PI * pitchDim_m;
+        outputRpm = V_m_min / circumference_m;
+        // T = (F * r_p) / eta_mech
+        outputTorque_Nm = ((peakForcePerPoint_kN * 1000) * pitchDim_m) / eta_mech;
+      }
+
+      // Recommended Gearbox Reduction Ratio
+      const gearRatio = outputRpm > 0 ? (motorBaseRpm / outputRpm) : 1;
+
+      // 9. Power Calculations (Total System)
+      const totalEfficiency = eta_mech * eta_gear;
+      // Net mechanical power at gate (kW) = F_peak (kN) * V (m/s)
+      const netMechPower_kW = peakForce_kN * V_m_s;
+      // Required Motor Shaft Power including efficiencies & service factor f_s
+      const requiredMotorPower_kW = (netMechPower_kW / totalEfficiency) * fs;
+
+      // Select Next Standard IEC Motor Power
+      // Note: If 2 independent motors are used for 2 points, each motor gets half power
+      const isTwinMotor = (numPoints === 2 && hoistTypeKey !== 'wire_rope');
+      const powerPerDrive_kW = isTwinMotor ? (requiredMotorPower_kW / 2) : requiredMotorPower_kW;
+
+      let selectedIecPerMotor_kW = IEC_STANDARD_POWERS.find(p => p >= powerPerDrive_kW) || IEC_STANDARD_POWERS[IEC_STANDARD_POWERS.length - 1];
+      const totalInstalledPower_kW = isTwinMotor ? (selectedIecPerMotor_kW * 2) : selectedIecPerMotor_kW;
+
+      // 10. Rated Current Calculation (3-Phase)
+      // I = P (W) / (sqrt(3) * V * PF * eta_motor)
+      const pf = 0.82;
+      const motorElecEff = 0.89;
+      const ratedCurrentPerMotor_A = (selectedIecPerMotor_kW * 1000) / (Math.sqrt(3) * voltage * pf * motorElecEff);
+
+      // 11. Full Stroke Opening Time (minutes)
+      const openingTime_min = stroke / V_m_min;
+
+      // Store in Global State for Export
+      latestResults = {
+        timestamp: new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' }),
+        projectName,
+        gateId,
+        engineerName,
+        gateTypeAr: GATE_TYPE_LABELS[gateTypeKey].ar,
+        gateTypeEn: GATE_TYPE_LABELS[gateTypeKey].en,
+        B, H, Wg_ton, Wb_ton, stroke,
+        h1, h2, netHead, mu, Fdp_ton, breakawayPct,
+        hoistTypeKey,
+        hoistTypeAr: HOIST_TYPE_LABELS[hoistTypeKey].ar,
+        hoistTypeEn: HOIST_TYPE_LABELS[hoistTypeKey].en,
+        numPoints,
+        V_m_min,
+        pitchDim_mm,
+        eta_mech: (eta_mech * 100).toFixed(0),
+        eta_gear: (eta_gear * 100).toFixed(0),
+        totalEfficiency: (totalEfficiency * 100).toFixed(1),
+        SF, fs,
+        voltage, motorBaseRpm,
+        actuatorAr: ACTUATOR_LABELS[actuatorKey].ar,
+        actuatorEn: ACTUATOR_LABELS[actuatorKey].en,
+        ipRating,
+        // Outputs
+        hydrostaticForce_kN, hydrostaticForce_ton,
+        frictionForce_kN, frictionForce_ton,
+        netDeadWeight_kN, netDeadWeight_ton,
+        downpull_kN,
+        nominalRunForce_kN, nominalRunForce_ton,
+        breakawayExtra_kN,
+        peakForce_kN, peakForce_ton,
+        designLoadPerPoint_kN, designLoadPerPoint_ton,
+        outputRpm,
+        outputTorque_Nm,
+        gearRatio,
+        netMechPower_kW,
+        requiredMotorPower_kW,
+        isTwinMotor,
+        selectedIecPerMotor_kW,
+        totalInstalledPower_kW,
+        ratedCurrentPerMotor_A,
+        openingTime_min
+      };
+
+      // Update UI Elements
+      updateDOM();
+    }
+
+    function updateDOM() {
+      const r = latestResults;
+
+      // KPI Cards
+      document.getElementById('kpiPeakForceTon').innerHTML = `${r.peakForce_ton.toFixed(2)} <span class="text-sm font-normal">ton</span>`;
+      document.getElementById('kpiPeakForceKn').textContent = `${r.peakForce_kN.toFixed(1)} kN`;
+
+      document.getElementById('kpiDesignPointTon').innerHTML = `${r.designLoadPerPoint_ton.toFixed(2)} <span class="text-sm font-normal">ton</span>`;
+      document.getElementById('kpiDesignPointKn').textContent = `${r.designLoadPerPoint_kN.toFixed(1)} kN / point`;
+
+      document.getElementById('kpiOutputTorque').innerHTML = `${Math.round(r.outputTorque_Nm).toLocaleString()} <span class="text-sm font-normal">N.m</span>`;
+      document.getElementById('kpiOutputRpm').textContent = `${r.outputRpm.toFixed(2)} RPM`;
+
+      const motorBadgeText = r.isTwinMotor
+        ? `2 × ${r.selectedIecPerMotor_kW} <span class="text-sm font-normal">kW</span>`
+        : `${r.selectedIecPerMotor_kW} <span class="text-sm font-normal">kW</span>`;
+      document.getElementById('kpiStandardMotor').innerHTML = motorBadgeText;
+      document.getElementById('kpiMotorCurrent').textContent = r.isTwinMotor
+        ? `In ≈ ${r.ratedCurrentPerMotor_A.toFixed(1)} A (each)`
+        : `In ≈ ${r.ratedCurrentPerMotor_A.toFixed(1)} A`;
+
+      // Stacked Load Breakdown Bar
+      const total = Math.max(0.01, r.peakForce_kN);
+      const pDead = (r.netDeadWeight_kN / total) * 100;
+      const pFric = (r.frictionForce_kN / total) * 100;
+      const pDown = (r.downpull_kN / total) * 100;
+      const pBreak = (r.breakawayExtra_kN / total) * 100;
+
+      document.getElementById('totalBreakdownBadge').textContent = `Total Peak: ${r.peakForce_kN.toFixed(1)} kN`;
+      document.getElementById('barDeadWeight').style.width = `${pDead.toFixed(1)}%`;
+      document.getElementById('barFriction').style.width = `${pFric.toFixed(1)}%`;
+      document.getElementById('barDownpull').style.width = `${pDown.toFixed(1)}%`;
+      document.getElementById('barBreakaway').style.width = `${pBreak.toFixed(1)}%`;
+
+      document.getElementById('legDeadWeight').textContent = `${r.netDeadWeight_kN.toFixed(1)} kN (${pDead.toFixed(0)}%)`;
+      document.getElementById('legFriction').textContent = `${r.frictionForce_kN.toFixed(1)} kN (${pFric.toFixed(0)}%)`;
+      document.getElementById('legDownpull').textContent = `${r.downpull_kN.toFixed(1)} kN (${pDown.toFixed(0)}%)`;
+      document.getElementById('legBreakaway').textContent = `${r.breakawayExtra_kN.toFixed(1)} kN (${pBreak.toFixed(0)}%)`;
+
+      // Detailed Table Rows
+      document.getElementById('outNetHead').textContent = `${r.netHead.toFixed(2)} m`;
+      document.getElementById('outHydrostaticKn').textContent = `${r.hydrostaticForce_kN.toFixed(1)} kN`;
+      document.getElementById('outHydrostaticTon').textContent = `${r.hydrostaticForce_ton.toFixed(2)} ton`;
+
+      document.getElementById('outFrictionKn').textContent = `${r.frictionForce_kN.toFixed(1)} kN`;
+      document.getElementById('outFrictionTon').textContent = `${r.frictionForce_ton.toFixed(2)} ton`;
+
+      document.getElementById('outRunForceKn').textContent = `${r.nominalRunForce_kN.toFixed(1)} kN`;
+      document.getElementById('outRunForceTon').textContent = `${r.nominalRunForce_ton.toFixed(2)} ton`;
+
+      document.getElementById('outPeakForceKn').textContent = `${r.peakForce_kN.toFixed(1)} kN`;
+      document.getElementById('outPeakForceTon').textContent = `${r.peakForce_ton.toFixed(2)} ton`;
+
+      document.getElementById('outDesignPointKn').textContent = `${r.designLoadPerPoint_kN.toFixed(1)} kN`;
+      document.getElementById('outDesignPointTon').textContent = `${r.designLoadPerPoint_ton.toFixed(2)} ton`;
+
+      document.getElementById('outTorqueNm').textContent = `${Math.round(r.outputTorque_Nm).toLocaleString()} N.m (${(r.outputTorque_Nm / 1000).toFixed(2)} kN.m)`;
+      document.getElementById('outRpmRatio').textContent = `${r.outputRpm.toFixed(2)} RPM | نسبة التخفيض i ≈ ${r.gearRatio.toFixed(1)} : 1`;
+
+      document.getElementById('outCalcPowerKw').textContent = `${r.requiredMotorPower_kW.toFixed(2)} kW (مطلوب)`;
+      document.getElementById('outNetMechKw').textContent = `P_mech الصافية: ${r.netMechPower_kW.toFixed(2)} kW | η_tot: ${r.totalEfficiency}%`;
+
+      document.getElementById('outSelectedIecKw').textContent = r.isTwinMotor
+        ? `2 × ${r.selectedIecPerMotor_kW} kW (Total: ${r.totalInstalledPower_kW} kW)`
+        : `${r.selectedIecPerMotor_kW} kW`;
+      document.getElementById('outCurrentAndTime').textContent =
+        `In ≈ ${r.ratedCurrentPerMotor_A.toFixed(1)} A | زمن الفتح: ${r.openingTime_min.toFixed(1)} دقيقة`;
+
+      // Dynamic Technical Recommendations
+      const recList = document.getElementById('techRecommendationsList');
+      const syncNote = r.numPoints === 2
+        ? `<li class="flex items-start gap-2"><i class="fa-solid fa-check-circle text-emerald-600 mt-0.5"></i><span><strong>التزامن الميكانيكي والكهربائي:</strong> نظراً لوجود نقطتي رفع، يُلزم تركيب عمود ربط ميكانيكي متزامن (Synchronizing Cross-Shaft) أو نظام تحكم إلكتروني بإنكودر مزدوج لمنع انحشار البوابة (Gate Skewing).</span></li>`
+        : `<li class="flex items-start gap-2"><i class="fa-solid fa-check-circle text-emerald-600 mt-0.5"></i><span><strong>توجيه البوابة:</strong> يُوصى بتزويد مجاري البوابة بزحافات توجيه جانبية من البرونز الفسفوري ذاتية التشحيم لضمان عدم الميل أثناء الرفع بنقطة مركزية.</span></li>`;
+
+      const brakeNote = r.hoistTypeKey === 'screw_jack'
+        ? `<li class="flex items-start gap-2"><i class="fa-solid fa-check-circle text-emerald-600 mt-0.5"></i><span><strong>الفرملة الذاتية:</strong> اختيار لولب رفع ذو زاوية خطوة ذاتية القفل (Self-Locking Trapezoidal Thread) مدعماً بفرملة كهرومغناطيسية على المحرك لمنع الهبوط الذاتي تحت وزن البوابة.</span></li>`
+        : `<li class="flex items-start gap-2"><i class="fa-solid fa-check-circle text-emerald-600 mt-0.5"></i><span><strong>نظام الفرملة والأمان:</strong> تجهيز المحرك بفرملة قرصية كهرومغناطيسية (Fail-Safe Spring-Applied Brake) بعزم فرملة لا يقل عن 1.8 ضعف عزم الحمل، مع محدد عزم ميكانيكي/إلكتروني (Torque Limiter).</span></li>`;
+
+      recList.innerHTML = `
+        ${syncNote}
+        ${brakeNote}
+        <li class="flex items-start gap-2"><i class="fa-solid fa-check-circle text-emerald-600 mt-0.5"></i><span><strong>الحماية من التآكل والبيئة الرطبة:</strong> طلاء جميع الأجزاء المعدنية بنظام إيبوكسي بحري عالي المقاومة (ISO 12944 C5-M) بسُمك لا يقل عن 320 ميكرون، وتصنيع أعمدة الرفع والمسامير من الصلب المقاوم للصدأ (AISI 316L) بدرجة حماية <strong>${r.ipRating}</strong>.</span></li>
+        <li class="flex items-start gap-2"><i class="fa-solid fa-check-circle text-emerald-600 mt-0.5"></i><span><strong>التحكم والتشغيل الطارئ:</strong> لوحة تحكم محلية/عن بُعد (Local/Remote PLC + SCADA Ready) مزودة بمفاتيح نهاية شوط (Limit Switches) ومبين فتحة البوابة الرقمي، بالإضافة إلى طارة إدارة يدوية للطوارئ (Manual Handwheel Override) مع قاطع أمان كهربائي.</span></li>
+      `;
+    }
+
+    // Show Toast Notification
+    function showToast(title, message) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastTitle').textContent = title;
+      document.getElementById('toastMsg').textContent = message;
+      banner.classList.remove('hidden');
+      setTimeout(() => {
+        banner.classList.remove('translate-y-4', 'opacity-0');
+      }, 10);
+      setTimeout(() => {
+        banner.classList.add('translate-y-4', 'opacity-0');
+        setTimeout(() => banner.classList.add('hidden'), 300);
+      }, 3500);
+    }
+
+    // =========================================================================
+    // EXPORT TO EXCEL (.xlsx using SheetJS with multi-sheet structure)
+    // =========================================================================
+    function exportToExcel() {
+      const r = latestResults;
+
+      if (typeof XLSX === 'undefined') {
+        showToast('تنبيه', 'مكتبة Excel قيد التحميل، يرجى المحاولة بعد ثوانٍ.');
+        return;
+      }
+
+      const wb = XLSX.utils.book_new();
+      wb.Workbook = { Views: [{ RTL: true }] };
+
+      // Sheet 1: Inputs & Project Metadata
+      const sheet1Data = [
+        ['تقرير التصميم الكهروميكانيكي لتحديث وتشغيل بوابات القناطر'],
+        ['تاريخ الإصدار:', r.timestamp, 'المهندس المصمم:', r.engineerName],
+        ['اسم المشروع / القنطرة:', r.projectName, 'رقم البوابة / الفتحة:', r.gateId],
+        [],
+        ['أولاً: البيانات الهندسية والهيدروليكية المدخلة (Design Inputs)', '', '', ''],
+        ['البند الهندسي', 'الرمز', 'القيمة', 'الوحدة / البيان'],
+        ['نوع البوابة الهيدروليكية', 'Gate Type', r.gateTypeAr, r.gateTypeEn],
+        ['العرض الصافي للبوابة', 'B', r.B, 'm'],
+        ['الارتفاع الكلي للبوابة', 'H', r.H, 'm'],
+        ['الوزن المتحرك للبوابة وملحقاتها', 'W_g', r.Wg_ton, 'ton'],
+        ['قوة الطفو / تخفيض الوزن المغمور', 'W_b', r.Wb_ton, 'ton'],
+        ['شوط الرفع المطلوب للفتح الكامل', 'Stroke', r.stroke, 'm'],
+        ['أقصى عمق مياه أمام البوابة', 'h1', r.h1, 'm'],
+        ['أدنى عمق مياه خلف البوابة', 'h2', r.h2, 'm'],
+        ['فرق التوازن الهيدروليكي الصافي', 'ΔH', Number(r.netHead.toFixed(2)), 'm'],
+        ['معامل احتكاك موانع التسرب والمجاري', 'μ', r.mu, 'Dimensionless'],
+        ['قوة السحب الهيدروليكي السفلي', 'F_dp', r.Fdp_ton, 'ton'],
+        ['سماحية تراكم الطمي والالتصاق الابتدائي', 'Silt %', r.breakawayPct, '%'],
+        [],
+        ['ثانياً: بيانات آلية الرفع والنظام الكهربائي (Hoist & Electrical Inputs)', '', '', ''],
+        ['نوع آلية الرفع الميكانيكية', 'Hoist Type', r.hoistTypeAr, r.hoistTypeEn],
+        ['عدد نقاط الرفع', 'N_points', r.numPoints, 'نقطة رفع'],
+        ['سرعة الرفع المطلوبة', 'V', r.V_m_min, 'm/min'],
+        ['خطوة اللولب أو نصف قطر البنيون/الطنبور', 'Lead / r_p', r.pitchDim_mm, 'mm'],
+        ['كفاءة آلية الرفع الميكانيكية', 'η_mech', Number(r.eta_mech), '%'],
+        ['كفاءة صندوق التروس', 'η_gear', Number(r.eta_gear), '%'],
+        ['معامل الأمان التصميمي', 'SF', r.SF, '-'],
+        ['معامل الخدمة للمحرك', 'f_s', r.fs, '-'],
+        ['مصدر التغذية الكهربائية', 'V / Hz', `${r.voltage} V / 50 Hz`, '3-Phase'],
+        ['السرعة التزامنية للمحرك', 'N_motor', r.motorBaseRpm, 'RPM'],
+        ['نوع وحدة التشغيل الكهربائية', 'Actuator', r.actuatorAr, r.actuatorEn],
+        ['درجة الحماية البيئية', 'IP Rating', r.ipRating, 'IEC 60529']
+      ];
+
+      const ws1 = XLSX.utils.aoa_to_sheet(sheet1Data);
+      ws1['!cols'] = [{ wch: 38 }, { wch: 16 }, { wch: 24 }, { wch: 30 }];
+      XLSX.utils.book_append_sheet(wb, ws1, '1_البيانات_المدخلة');
+
+      // Sheet 2: Detailed Calculations & Sizing Outputs
+      const sheet2Data = [
+        ['نتائج الحسابات الهندسية وتحديد القدرات الميكانيكية والكهربائية'],
+        ['المشروع:', r.projectName, 'البوابة:', r.gateId],
+        [],
+        ['المعامل المحسوب (Calculated Parameter)', 'الرمز', 'القيمة بالوحدات الدولية', 'القيمة المكافئة', 'المعادلة / المرجع التصميمي'],
+        ['الحمل الهيدروستاتيكي الكلي', 'F_h', `${r.hydrostaticForce_kN.toFixed(2)} kN`, `${r.hydrostaticForce_ton.toFixed(2)} ton`, '0.5 × ρ × g × B × (h1² - h2²)'],
+        ['قوة الاحتكاك الكلية على الموانع', 'F_f', `${r.frictionForce_kN.toFixed(2)} kN`, `${r.frictionForce_ton.toFixed(2)} ton`, 'μ × F_h × k_geom'],
+        ['الوزن المغمور الصافي للبوابة', 'W_net', `${r.netDeadWeight_kN.toFixed(2)} kN`, `${r.netDeadWeight_ton.toFixed(2)} ton`, '(W_g - W_b) × g'],
+        ['قوة الرفع الاسمية المستمرة', 'F_run', `${r.nominalRunForce_kN.toFixed(2)} kN`, `${r.nominalRunForce_ton.toFixed(2)} ton`, 'W_net + F_f + F_dp'],
+        ['قوة الفك الابتدائي والذروة', 'F_peak', `${r.peakForce_kN.toFixed(2)} kN`, `${r.peakForce_ton.toFixed(2)} ton`, 'F_run × (1 + Silt%)'],
+        ['الحمل التصميمي لكل نقطة رفع', 'F_design', `${r.designLoadPerPoint_kN.toFixed(2)} kN`, `${r.designLoadPerPoint_ton.toFixed(2)} ton`, '(F_peak × SF) / N_points'],
+        ['السرعة الدورانية المطلوبة للخرج', 'N_out', `${r.outputRpm.toFixed(2)} RPM`, '-', 'V / (2π·r_p) أو V / Lead'],
+        ['نسبة التخفيض المقترحة لصندوق التروس', 'i', `${r.gearRatio.toFixed(1)} : 1`, '-', 'N_motor / N_out'],
+        ['عزم الدوران المطلوب عند عمود الخرج (لكل نقطة)', 'T_out', `${Math.round(r.outputTorque_Nm)} N.m`, `${(r.outputTorque_Nm / 1000).toFixed(2)} kN.m`, '(F_peak/N_points × r_p) / η_mech'],
+        ['القدرة الميكانيكية الصافية عند البوابة', 'P_mech', `${r.netMechPower_kW.toFixed(2)} kW`, `${(r.netMechPower_kW * 1.341).toFixed(2)} HP`, 'F_peak × V'],
+        ['القدرة الكهربائية المحسوبة للمحرك', 'P_calc', `${r.requiredMotorPower_kW.toFixed(2)} kW`, `${(r.requiredMotorPower_kW * 1.341).toFixed(2)} HP`, '(P_mech / η_total) × f_s'],
+        ['القدرة القياسية المعتمدة للمحرك (IEC)', 'P_IEC', r.isTwinMotor ? `2 × ${r.selectedIecPerMotor_kW} kW` : `${r.selectedIecPerMotor_kW} kW`, `إجمالي ${r.totalInstalledPower_kW} kW`, 'IEC 60034 Standard Rating'],
+        ['التيار المقنن التقريبي للمحرك', 'I_n', `${r.ratedCurrentPerMotor_A.toFixed(1)} A`, `عند ${r.voltage}V`, 'P / (√3 × V × 0.82 × 0.89)'],
+        ['الزمن الكلي لفتح البوابة بالكامل', 'T_open', `${r.openingTime_min.toFixed(2)} min`, `${Math.round(r.openingTime_min * 60)} sec`, 'Stroke / V']
+      ];
+
+      const ws2 = XLSX.utils.aoa_to_sheet(sheet2Data);
+      ws2['!cols'] = [{ wch: 40 }, { wch: 12 }, { wch: 24 }, { wch: 22 }, { wch: 32 }];
+      XLSX.utils.book_append_sheet(wb, ws2, '2_الحسابات_والمخرجات');
+
+      // Sheet 3: Technical Specs & Commissioning Checklist
+      const sheet3Data = [
+        ['المواصفات الفنية القياسية وقائمة فحص الاستلام والتشغيل (Technical Specs & Checklist)'],
+        [],
+        ['م', 'البند الفني / التوصية الهندسية', 'المواصفة القياسية المعتمدة'],
+        ['1', 'نظام الحماية من التآكل والطلاء', 'طلاء إيبوكسي بحري عالي المقاومة طبقاً لمواصفة ISO 12944 C5-M بسُمك لا يقل عن 320 ميكرون'],
+        ['2', 'خامات أعمدة الرفع وموانع التسرب', 'أعمدة الرفع والبراغي من الصلب المقاوم للصدأ AISI 316L، وموانع التسرب من مطاط EPDM/Neoprene مقوى'],
+        ['3', 'نظام الفرملة والأمان الميكانيكي', 'فرملة قرصية كهرومغناطيسية Fail-Safe بعزم لا يقل عن 1.8 ضعف عزم الحمل + محدد عزم Torque Limiter'],
+        ['4', 'التزامن الميكانيكي والكهربائي', r.numPoints === 2 ? 'إلزامية تركيب عمود ربط متزامن أو إنكودر مزدوج لمنع انحشار البوابة' : 'توجيه جانبي بزحافات برونز فسفوري ذاتية التشحيم'],
+        ['5', 'لوحة التحكم والربط الآلي', `درجة حماية ${r.ipRating} مع إمكانية التشغيل المحلي وعن بُعد PLC/SCADA ومبين فتحة البوابة الرقمي`],
+        ['6', 'التشغيل اليدوي الاحتياطي', 'تزويد الوحدة بطارة إدارة يدوية للطوارئ (Manual Handwheel) مع مفتاح فصل أمان كهربائي (Interlock)'],
+        ['7', 'اختبارات القبول بالموقع (SAT)', 'اختبار التشغيل الجاف (Dry Run) ثم التشغيل تحت أقصى فرق توازن هيدروليكي وقياس تيار المحرك وعزم الفك']
+      ];
+
+      const ws3 = XLSX.utils.aoa_to_sheet(sheet3Data);
+      ws3['!cols'] = [{ wch: 6 }, { wch: 35 }, { wch: 70 }];
+      XLSX.utils.book_append_sheet(wb, ws3, '3_المواصفات_والاختبارات');
+
+      const safeFilename = `تقرير_كهروميكانيكي_${r.gateId.replace(/[^a-zA-Z0-9\u0600-\u06FF]/g, '_')}.xlsx`;
+      XLSX.writeFile(wb, safeFilename);
+      showToast('تم تصدير ملف Excel بنجاح', `اسم الملف: ${safeFilename}`);
+    }
+
+    // =========================================================================
+    // EXPORT TO MICROSOFT WORD (.doc with rich RTL HTML/XML formatting)
+    // =========================================================================
+    function exportToWord() {
+      const r = latestResults;
+
+      const wordHtml = `
+        <html xmlns:o='urn:schemas-microsoft-com:office:office'
+              xmlns:w='urn:schemas-microsoft-com:office:word'
+              xmlns='http://www.w3.org/TR/REC-html40'
+              dir='rtl' lang='ar'>
+        <head>
+          <meta charset='utf-8'>
+          <title>تقرير التصميم الكهروميكانيكي لتحديث بوابات القناطر</title>
+          <style>
+            @page {
+              size: A4 portrait;
+              margin: 1.8cm 1.8cm 1.8cm 1.8cm;
+            }
+            body {
+              font-family: 'Cairo', 'Traditional Arabic', 'Arial', sans-serif;
+              direction: rtl;
+              text-align: right;
+              color: #1e293b;
+              line-height: 1.55;
+              font-size: 11pt;
+            }
+            .header-banner {
+              background-color: #0c4a6e;
+              color: #ffffff;
+              padding: 18px 22px;
+              border-bottom: 4px solid #0284c7;
+              margin-bottom: 16px;
+            }
+            .header-banner h1 {
+              margin: 0 0 6px 0;
+              font-size: 17pt;
+              font-weight: bold;
+            }
+            .header-banner p {
+              margin: 0;
+              font-size: 10pt;
+              color: #e0f2fe;
+            }
+            h2 {
+              color: #0c4a6e;
+              font-size: 13pt;
+              border-bottom: 2px solid #0284c7;
+              padding-bottom: 4px;
+              margin-top: 20px;
+              margin-bottom: 10px;
+            }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-bottom: 14px;
+              font-size: 10pt;
+            }
+            th {
+              background-color: #0f172a;
+              color: #ffffff;
+              font-weight: bold;
+              padding: 8px 10px;
+              border: 1px solid #334155;
+              text-align: right;
+            }
+            td {
+              padding: 7px 10px;
+              border: 1px solid #cbd5e1;
+              vertical-align: middle;
+            }
+            tr:nth-child(even) td {
+              background-color: #f8fafc;
+            }
+            .highlight-row td {
+              background-color: #e0f2fe !important;
+              font-weight: bold;
+              color: #0c4a6e;
+            }
+            .highlight-emerald td {
+              background-color: #dcfce7 !important;
+              font-weight: bold;
+              color: #065f46;
+            }
+            .ltr {
+              direction: ltr;
+              unicode-bidi: embed;
+              font-family: 'Calibri', 'Arial', sans-serif;
+            }
+            .formula-box {
+              background-color: #f1f5f9;
+              border-right: 4px solid #0284c7;
+              padding: 10px 14px;
+              margin: 10px 0;
+              font-size: 10pt;
+            }
+            .sig-table td {
+              height: 65px;
+              text-align: center;
+              background-color: #ffffff !important;
+              font-weight: bold;
+            }
+          </style>
+        </head>
+        <body>
+
+          <div class="header-banner">
+            <h1>مذكرة حسابات وتصميم منظومة التشغيل الكهروميكانيكية لبوابات القناطر</h1>
+            <p>Electromechanical Design & Hoist Sizing Calculation Report — DIN 19704 / IEC 60034</p>
+          </div>
+
+          <!-- Project Metadata Table -->
+          <table>
+            <tr>
+              <td style="width: 22%; font-weight: bold; background-color: #f1f5f9;">اسم المشروع / القنطرة:</td>
+              <td style="width: 33%;">${r.projectName}</td>
+              <td style="width: 20%; font-weight: bold; background-color: #f1f5f9;">رقم البوابة / الفتحة:</td>
+              <td style="width: 25%;">${r.gateId}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; background-color: #f1f5f9;">الجهة / المهندس المصمم:</td>
+              <td>${r.engineerName}</td>
+              <td style="font-weight: bold; background-color: #f1f5f9;">تاريخ التقرير:</td>
+              <td>${r.timestamp}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; background-color: #f1f5f9;">نوع البوابة الهيدروليكية:</td>
+              <td>${r.gateTypeAr} (<span class="ltr">${r.gateTypeEn}</span>)</td>
+              <td style="font-weight: bold; background-color: #f1f5f9;">آلية الرفع المعتمدة:</td>
+              <td>${r.hoistTypeAr} (<span class="ltr">${r.numPoints} Point</span>)</td>
+            </tr>
+          </table>
+
+          <h2>1. البيانات الهندسية والهيدروليكية والميكانيكية المدخلة (Design Inputs)</h2>
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 45%;">البند الهندسي (Parameter)</th>
+                <th style="width: 15%;">الرمز</th>
+                <th style="width: 20%;">القيمة</th>
+                <th style="width: 20%;">الوحدة / الملاحظات</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>العرض الصافي للبوابة (Clear Gate Width)</td>
+                <td class="ltr">B</td>
+                <td class="ltr">${r.B.toFixed(2)}</td>
+                <td>متر (m)</td>
+              </tr>
+              <tr>
+                <td>الارتفاع الكلي للبوابة (Total Gate Height)</td>
+                <td class="ltr">H</td>
+                <td class="ltr">${r.H.toFixed(2)}</td>
+                <td>متر (m)</td>
+              </tr>
+              <tr>
+                <td>الوزن المتحرك للبوابة وملحقاتها (Gate Dead Weight)</td>
+                <td class="ltr">W<sub>g</sub></td>
+                <td class="ltr">${r.Wg_ton.toFixed(2)}</td>
+                <td>طن (ton)</td>
+              </tr>
+              <tr>
+                <td>قوة الطفو / تخفيض الوزن المغمور (Buoyancy Force)</td>
+                <td class="ltr">W<sub>b</sub></td>
+                <td class="ltr">${r.Wb_ton.toFixed(2)}</td>
+                <td>طن (ton)</td>
+              </tr>
+              <tr>
+                <td>شوط الرفع المطلوب للفتح الكامل (Lifting Stroke)</td>
+                <td class="ltr">Stroke</td>
+                <td class="ltr">${r.stroke.toFixed(2)}</td>
+                <td>متر (m)</td>
+              </tr>
+              <tr>
+                <td>أقصى عمق مياه أمام البوابة (Upstream Water Depth)</td>
+                <td class="ltr">h<sub>1</sub></td>
+                <td class="ltr">${r.h1.toFixed(2)}</td>
+                <td>متر (m)</td>
+              </tr>
+              <tr>
+                <td>أدنى عمق مياه خلف البوابة (Downstream Water Depth)</td>
+                <td class="ltr">h<sub>2</sub></td>
+                <td class="ltr">${r.h2.toFixed(2)}</td>
+                <td>متر (m)</td>
+              </tr>
+              <tr>
+                <td>معامل احتكاك موانع التسرب والمجاري (Friction Coeff.)</td>
+                <td class="ltr">μ</td>
+                <td class="ltr">${r.mu.toFixed(2)}</td>
+                <td>بدون وحدات</td>
+              </tr>
+              <tr>
+                <td>قوة السحب الهيدروليكي السفلي (Hydrodynamic Downpull)</td>
+                <td class="ltr">F<sub>dp</sub></td>
+                <td class="ltr">${r.Fdp_ton.toFixed(2)}</td>
+                <td>طن (ton)</td>
+              </tr>
+              <tr>
+                <td>سماحية تراكم الطمي والالتصاق الابتدائي (Breakaway %)</td>
+                <td class="ltr">Silt %</td>
+                <td class="ltr">${r.breakawayPct}%</td>
+                <td>نسبة مئوية</td>
+              </tr>
+              <tr>
+                <td>سرعة الرفع المطلوبة (Lifting Speed)</td>
+                <td class="ltr">V</td>
+                <td class="ltr">${r.V_m_min.toFixed(2)}</td>
+                <td>متر/دقيقة (m/min)</td>
+              </tr>
+              <tr>
+                <td>خطوة اللولب أو نصف قطر البنيون/الطنبور</td>
+                <td class="ltr">Lead / r<sub>p</sub></td>
+                <td class="ltr">${r.pitchDim_mm}</td>
+                <td>ملليمتر (mm)</td>
+              </tr>
+              <tr>
+                <td>الكفاءة الميكانيكية لآلية الرفع / صندوق التروس</td>
+                <td class="ltr">η<sub>mech</sub> / η<sub>gear</sub></td>
+                <td class="ltr">${r.eta_mech}% / ${r.eta_gear}%</td>
+                <td>الكفاءة الكلية: ${r.totalEfficiency}%</td>
+              </tr>
+              <tr>
+                <td>معامل الأمان التصميمي / معامل الخدمة</td>
+                <td class="ltr">SF / f<sub>s</sub></td>
+                <td class="ltr">${r.SF} / ${r.fs}</td>
+                <td>طبقاً للكود</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h2>2. ملخص المعادلات الهندسية والتعويض الرقمي (Step-by-Step Calculations)</h2>
+          <div class="formula-box">
+            <p style="margin: 3px 0;"><strong>1) الحمل الهيدروستاتيكي الكلي (Hydrostatic Load):</strong><br/>
+            <span class="ltr">F<sub>h</sub> = 0.5 × ρ × g × B × (h<sub>1</sub>² - h<sub>2</sub>²) = 0.5 × 1000 × 9.81 × ${r.B} × (${Math.min(r.h1, r.H)}² - ${Math.min(r.h2, r.H)}²) = <strong>${r.hydrostaticForce_kN.toFixed(2)} kN (${r.hydrostaticForce_ton.toFixed(2)} ton)</strong></span></p>
+
+            <p style="margin: 6px 0;"><strong>2) قوة الاحتكاك على موانع التسرب والمجاري (Friction Force):</strong><br/>
+            <span class="ltr">F<sub>f</sub> = μ × F<sub>h</sub> × k<sub>geom</sub> = ${r.mu} × ${r.hydrostaticForce_kN.toFixed(2)} = <strong>${r.frictionForce_kN.toFixed(2)} kN (${r.frictionForce_ton.toFixed(2)} ton)</strong></span></p>
+
+            <p style="margin: 6px 0;"><strong>3) قوة الرفع الاسمية وقوة الفك الابتدائي (Nominal & Peak Breakaway Force):</strong><br/>
+            <span class="ltr">F<sub>run</sub> = (W<sub>g</sub> - W<sub>b</sub>)·g + F<sub>f</sub> + F<sub>dp</sub> = ${r.netDeadWeight_kN.toFixed(1)} + ${r.frictionForce_kN.toFixed(1)} + ${r.downpull_kN.toFixed(1)} = <strong>${r.nominalRunForce_kN.toFixed(2)} kN (${r.nominalRunForce_ton.toFixed(2)} ton)</strong></span><br/>
+            <span class="ltr">F<sub>peak</sub> = F<sub>run</sub> × (1 + ${r.breakawayPct}/100) = <strong>${r.peakForce_kN.toFixed(2)} kN (${r.peakForce_ton.toFixed(2)} ton)</strong></span></p>
+
+            <p style="margin: 6px 0;"><strong>4) العزم المطلوب عند عمود الخرج وقدرة المحرك الكهربائي:</strong><br/>
+            <span class="ltr">T<sub>out</sub> (per point) = <strong>${Math.round(r.outputTorque_Nm).toLocaleString()} N.m</strong> @ N<sub>out</sub> = <strong>${r.outputRpm.toFixed(2)} RPM</strong></span><br/>
+            <span class="ltr">P<sub>motor (calc)</sub> = (P<sub>mech</sub> / η<sub>total</sub>) × f<sub>s</sub> = (${r.netMechPower_kW.toFixed(2)} / ${(r.totalEfficiency / 100).toFixed(3)}) × ${r.fs} = <strong>${r.requiredMotorPower_kW.toFixed(2)} kW</strong></span></p>
+          </div>
+
+          <h2>3. جدول المخرجات النهائية والمواصفات الكهروميكانيكية المعتمدة</h2>
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 48%;">البيان الهندسي (Output Parameter)</th>
+                <th style="width: 26%;">القيمة التصميمية</th>
+                <th style="width: 26%;">القيمة المكافئة / الملاحظات</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>الحمل الهيدروستاتيكي الصافي على البوابة (F<sub>h</sub>)</td>
+                <td class="ltr">${r.hydrostaticForce_kN.toFixed(2)} kN</td>
+                <td class="ltr">${r.hydrostaticForce_ton.toFixed(2)} ton</td>
+              </tr>
+              <tr>
+                <td>قوة الاحتكاك الكلية (F<sub>f</sub>)</td>
+                <td class="ltr">${r.frictionForce_kN.toFixed(2)} kN</td>
+                <td class="ltr">${r.frictionForce_ton.toFixed(2)} ton</td>
+              </tr>
+              <tr>
+                <td>قوة الرفع الاسمية المستمرة (F<sub>run</sub>)</td>
+                <td class="ltr">${r.nominalRunForce_kN.toFixed(2)} kN</td>
+                <td class="ltr">${r.nominalRunForce_ton.toFixed(2)} ton</td>
+              </tr>
+              <tr class="highlight-row">
+                <td>قوة الفك الابتدائي والذروة الكلية (F<sub>peak</sub>)</td>
+                <td class="ltr">${r.peakForce_kN.toFixed(2)} kN</td>
+                <td class="ltr">${r.peakForce_ton.toFixed(2)} ton</td>
+              </tr>
+              <tr>
+                <td>الحمل التصميمي لكل نقطة رفع شامل معامل الأمان (F<sub>design</sub>)</td>
+                <td class="ltr">${r.designLoadPerPoint_kN.toFixed(2)} kN / point</td>
+                <td class="ltr">${r.designLoadPerPoint_ton.toFixed(2)} ton / point</td>
+              </tr>
+              <tr>
+                <td>عزم الدوران المطلوب عند عمود الخرج (T<sub>out</sub>)</td>
+                <td class="ltr">${Math.round(r.outputTorque_Nm).toLocaleString()} N.m</td>
+                <td class="ltr">${(r.outputTorque_Nm / 1000).toFixed(2)} kN.m</td>
+              </tr>
+              <tr>
+                <td>السرعة الدورانية للخرج ونسبة التخفيض (N<sub>out</sub> & Ratio)</td>
+                <td class="ltr">${r.outputRpm.toFixed(2)} RPM</td>
+                <td class="ltr">i ≈ ${r.gearRatio.toFixed(1)} : 1</td>
+              </tr>
+              <tr>
+                <td>القدرة الميكانيكية الصافية / القدرة المحسوبة للمحرك</td>
+                <td class="ltr">P_mech: ${r.netMechPower_kW.toFixed(2)} kW</td>
+                <td class="ltr">P_calc: ${r.requiredMotorPower_kW.toFixed(2)} kW</td>
+              </tr>
+              <tr class="highlight-emerald">
+                <td>القدرة القياسية المعتمدة للمحرك الكهربائي (IEC 60034)</td>
+                <td class="ltr">${r.isTwinMotor ? `2 × ${r.selectedIecPerMotor_kW} kW` : `${r.selectedIecPerMotor_kW} kW`}</td>
+                <td class="ltr">In ≈ ${r.ratedCurrentPerMotor_A.toFixed(1)} A @ ${r.voltage}V</td>
+              </tr>
+              <tr>
+                <td>الزمن الكلي للفتح الكامل للبوابة (Full Opening Time)</td>
+                <td class="ltr">${r.openingTime_min.toFixed(2)} min</td>
+                <td class="ltr">${Math.round(r.openingTime_min * 60)} seconds</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h2>4. الاشتراطات الفنية والتوصيات الهندسية للتوريد والتركيب</h2>
+          <ul>
+            <li><strong>وحدة التشغيل الكهربائية:</strong> ${r.actuatorAr} (<span class="ltr">${r.actuatorEn}</span>) بجهد تشغيل <span class="ltr">${r.voltage}V / 50Hz</span> ودرجة حماية بيئية <span class="ltr"><strong>${r.ipRating}</strong></span>.</li>
+            <li><strong>نظام الفرملة والأمان:</strong> تجهيز الوحدة بفرملة كهرومغناطيسية (Fail-Safe Brake) بعزم فرملة لا يقل عن 1.8 ضعف عزم الحمل، مع محدد عزم للحماية من زيادة الحمل (Overload Torque Limiter).</li>
+            <li><strong>التزامن الميكانيكي:</strong> ${r.numPoints === 2 ? 'نظراً لوجود نقطتي رفع، يُشترط ربط وحدتي الرفع بعمود تزامن ميكانيكي (Synchronizing Shaft) أو نظام تحكم بإنكودر مزدوج لمنع انحشار البوابة.' : 'تزويد مجاري البوابة بزحافات توجيه برونزية لمنع الميل الجانبي أثناء الرفع.'}</li>
+            <li><strong>الحماية من التآكل:</strong> طلاء جميع الهياكل المعدنية بنظام إيبوكسي بحري (ISO 12944 C5-M) بسُمك جاف لا يقل عن 320 ميكرون، وتصنيع أعمدة الرفع والمسامير من الصلب المقاوم للصدأ <span class="ltr">AISI 316L</span>.</li>
+            <li><strong>التشغيل اليدوي الاحتياطي:</strong> تزويد آلية الرفع بطارة إدارة يدوية للطوارئ (Manual Handwheel) مزودة بقاطع أمان كهربائي يمنع تشغيل المحرك أثناء التعشيق اليدوي.</li>
+          </ul>
+
+          <table class="sig-table" style="margin-top: 24px;">
+            <tr>
+              <td style="width: 33%;">إعداد المهندس المصمم<br/><br/>....................................</td>
+              <td style="width: 33%;">مراجعة مدير التصميمات<br/><br/>....................................</td>
+              <td style="width: 34%;">اعتماد رئيس الإدارة المركزية<br/><br/>....................................</td>
+            </tr>
+          </table>
+
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob(['\ufeff', wordHtml], {
+        type: 'application/msword;charset=utf-8'
+      });
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const safeFilename = `تقرير_فني_${r.gateId.replace(/[^a-zA-Z0-9\u0600-\u06FF]/g, '_')}.doc`;
+      link.href = url;
+      link.download = safeFilename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast('تم تصدير تقرير Word بنجاح', `اسم الملف: ${safeFilename}`);
+    }
+
+    // Initialize calculations on window load
+    window.onload = function () {
+      calculateAll();
+    };
+  </script>
+</body>
+</html>
